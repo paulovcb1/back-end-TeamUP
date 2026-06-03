@@ -1,0 +1,175 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid()) @map("_id")
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  username     String   @unique
+  avatarUrl    String?  @map("avatar_url")
+  bio          String?
+  skills       String[]
+  interests    String[]
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  posts         Post[]
+  comments      Comment[]
+  likes         Like[]
+  shares        Share[]
+  groupMembers  GroupMember[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+model Post {
+  id             String       @id @default(cuid()) @map("_id")
+  userId         String       @map("user_id")
+  title          String
+  description    String
+  problem        String
+  targetAudience String       @map("target_audience")
+  category       PostCategory
+  profilesNeeded String[]     @map("profiles_needed")
+  likesCount     Int          @default(0) @map("likes_count")
+  commentsCount  Int          @default(0) @map("comments_count")
+  sharesCount    Int          @default(0) @map("shares_count")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comments Comment[]
+  likes    Like[]
+  shares   Share[]
+  group    Group?
+
+  @@map("posts")
+}
+
+model Share {
+  id        String   @id @default(cuid()) @map("_id")
+  postId    String   @map("post_id")
+  userId    String   @map("user_id")
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@map("shares")
+}
+
+enum PostCategory {
+  TECNOLOGIA
+  SAUDE
+  EDUCACAO
+  FINANCAS
+  SUSTENTABILIDADE
+  MARKETPLACE
+  OUTROS
+
+  @@map("post_category")
+}
+
+model Group {
+  id          String   @id @default(cuid()) @map("_id")
+  postId      String   @unique @map("post_id")
+  name        String
+  description String
+  createdBy   String   @map("created_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  post     Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  members  GroupMember[]
+  comments Comment[]
+
+  @@map("groups")
+}
+
+model GroupMember {
+  id       String          @id @default(cuid()) @map("_id")
+  groupId  String          @map("group_id")
+  userId   String          @map("user_id")
+  role     GroupMemberRole @default(MEMBER)
+  joinedAt DateTime        @default(now()) @map("joined_at")
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@map("group_members")
+}
+
+enum GroupMemberRole {
+  OWNER
+  MEMBER
+
+  @@map("group_member_role")
+}
+
+model Comment {
+  id        String   @id @default(cuid()) @map("_id")
+  postId    String?  @map("post_id")
+  groupId   String?  @map("group_id")
+  userId    String   @map("user_id")
+  parentId  String?  @map("parent_id")
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  post    Post?     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  group   Group?    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  replies Comment[] @relation("CommentReplies")
+
+  @@map("comments")
+}
+
+model Like {
+  id        String   @id @default(cuid()) @map("_id")
+  postId    String   @map("post_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@map("likes")
+}
+
+model Notification {
+  id        String           @id @default(cuid()) @map("_id")
+  userId    String           @map("user_id")
+  type      NotificationType
+  title     String
+  body      String
+  read      Boolean          @default(false)
+  metadata  Json?
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+enum NotificationType {
+  NEW_LIKE
+  NEW_COMMENT
+  NEW_GROUP_MEMBER
+  NEW_POST
+  NEW_SHARE
+
+  @@map("notification_type")
+}

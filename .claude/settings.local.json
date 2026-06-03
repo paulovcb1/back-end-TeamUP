@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npx prisma *)",
+      "Bash(npx tsc *)",
+      "Bash(del \"c:\\\\Users\\\\paulo\\\\Documents\\\\Projeto Dynatrace\\\\vitest.d.ts\")",
+      "Bash(npm run *)"
+    ]
+  }
+}
